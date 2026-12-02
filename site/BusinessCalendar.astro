@@ -1,0 +1,98 @@
+---
+/**
+ * BusinessCalendar.astro — Japan Business Calendar 同梱コンポーネント
+ *
+ * 使い方: このファイルをサイトの src/components/ などにコピーし、
+ * Layout または任意のページに1行置く。
+ *
+ *   import BusinessCalendar from "../components/BusinessCalendar.astro";
+ *   <BusinessCalendar />
+ *
+ * プラグインの公開ルート /_emdash/api/plugins/japan-business-calendar/today
+ * をブラウザから fetch して、サーバー側で組み立てられた文言を表示する。
+ * 静的サイトでも動作する。fetch に失敗した場合は何も表示しない。
+ *
+ * Props:
+ *   showNextOpen (boolean, 既定 true) — 休業日に次回営業日も表示するか
+ *   class (string) — 追加のCSSクラス
+ */
+interface Props {
+	showNextOpen?: boolean;
+	class?: string;
+}
+
+const { showNextOpen = true, class: className = "" } = Astro.props;
+---
+
+<p
+	class:list={["jbc", className]}
+	data-jbc
+	data-show-next-open={showNextOpen ? "true" : "false"}
+	aria-live="polite"
+>
+	<span class="jbc-status"></span>
+	<span class="jbc-next-open"></span>
+</p>
+
+<style>
+	.jbc {
+		/* チラつき防止に1行分だけ確保する。同梱CSSは最小限（色は付けない） */
+		min-height: 1.5em;
+		margin: 0;
+	}
+	.jbc:empty {
+		min-height: 0;
+	}
+	.jbc-status {
+		font-weight: 700;
+	}
+	.jbc-next-open {
+		margin-left: 0.5em;
+	}
+	.jbc-next-open:empty {
+		margin-left: 0;
+	}
+</style>
+
+<script is:inline>
+	(function () {
+		var els = document.querySelectorAll("[data-jbc]");
+		if (!els.length) return;
+		fetch("/_emdash/api/plugins/japan-business-calendar/today")
+			.then(function (res) {
+				if (!res.ok) throw new Error("not ok");
+				return res.json();
+			})
+			.then(function (data) {
+				// ホストはプラグインルートの応答を { success, data } の形で包むため、
+				// 内側のペイロードを取り出す（包まれていない場合もそのまま使う）。
+				var payload = data && data.data ? data.data : data;
+				els.forEach(function (el) {
+					var status = el.querySelector(".jbc-status");
+					var next = el.querySelector(".jbc-next-open");
+					if (!status || !next) return;
+					if (payload.holidayData && payload.holidayData.available === false) {
+						// 祝日データの対象期間外。誤った「営業中」を出さない。
+						status.textContent = "祝日データの対象期間外です";
+						el.classList.add("is-unknown");
+						return;
+					}
+					status.textContent = payload.texts.status;
+					el.classList.add(payload.isBusinessDay ? "is-open" : "is-closed");
+					if (
+						!payload.isBusinessDay &&
+						el.getAttribute("data-show-next-open") !== "false" &&
+						payload.texts.nextOpen
+					) {
+						next.textContent = payload.texts.nextOpen;
+					}
+				});
+			})
+			.catch(function () {
+				// 失敗時は何も表示しない（訪問者にエラーを出さない）
+				els.forEach(function (el) {
+					el.classList.add("is-unavailable");
+				});
+			});
+	})();
+</script>

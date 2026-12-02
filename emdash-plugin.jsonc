@@ -1,0 +1,38 @@
+{
+	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+
+	"slug": "japan-business-calendar",
+	// 発行者はDIDで固定する（ハンドルは所有者が変わり得るため公式推奨）。
+	"publisher": "did:plc:uia4nd7piwpl3uqczxxbio3f", // @aid-side.com
+	"license": "MIT",
+	"author": { "name": "AID-SIDE", "url": "https://aid-side.com" },
+	"security": { "email": "aid.side.contact@gmail.com" },
+
+	"name": "Japan Business Calendar",
+	"description": "Japanese public holidays plus your own closing days and hours: open today, the next business day, and openingHours JSON-LD.",
+	"keywords": ["japan", "holiday", "business hours", "opening hours", "祝日"],
+	"repo": "https://github.com/haradacreate-cloud/emdash-japan-business-calendar",
+
+	// Trust contract — capabilities はゼロ宣言。
+	// 設定は ctx.settings（プラグインスコープ、権限不要）、公開ルートは
+	// public: true の宣言のみ、page:metadata フックは権限不要、
+	// 祝日データは同梱のため network:request も allowedHosts も不要。
+	"capabilities": [],
+	"allowedHosts": [],
+	// 設定は ctx.settings を使うため、プラグイン用ストレージコレクションは持たない。
+	"storage": {},
+
+	"admin": {
+		"pages": [
+			{ "path": "/settings", "label": "Japan Business Calendar", "icon": "calendar" }
+		],
+		"widgets": [
+			{ "id": "today", "title": "本日の営業日", "size": "half" }
+		]
+	},
+
+	"release": {
+		// 第1弾と同じく、レジストリ前提の床として 1.0.0 を採用する。
+		"requires": { "env:emdash": ">=1.0.0" }
+	}
+}
